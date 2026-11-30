@@ -26,8 +26,11 @@ def cleanup_download(resource_id):
     # find every derivative file that contains the resource
     derivative_files = {
         os.path.abspath(derivative.filepath)
+        # loop through all core records for this resource
         for record in core_records
+        # loop through each derivative of the record
         for derivative in record.derivatives
+        # check if the derivatives file is a file that exists in the downloads dir
         if derivative.filepath
         and os.path.commonpath(
             (os.path.realpath(download_dir), os.path.realpath(derivative.filepath))

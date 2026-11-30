@@ -314,6 +314,9 @@ class VersionedSearchPlugin(SingletonPlugin):
 
     # IResourceController
     def after_resource_update(self, context: dict, resource: dict):
+        # cleanup download files when resource is updated
+        if not resource.get('datastore_active'):
+            cleanup_download(resource.get('id'))
         # use replace to overwrite the existing data (this is what users would expect)
         data_dict = {'resource_id': resource['id'], 'replace': True}
         with suppress(utils.ReadOnlyResourceException), suppress(
@@ -337,14 +340,6 @@ class VersionedSearchPlugin(SingletonPlugin):
             clear_cache_region('versioned_datastore', utils, cache_name='vds')
         except CacheClearError as e:
             log.error(e)
-
-    # IResourceController
-    def after_resource_update(self, context, resource):
-        """
-        Cleanup download files when resource is updated.
-        """
-        if not resource.get('datastore_active'):
-            cleanup_download(resource.get('id'))
 
     # IPackageController
     def after_dataset_create(self, context: dict, pkg_dict: dict):
