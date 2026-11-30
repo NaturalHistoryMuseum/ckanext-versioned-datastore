@@ -9,10 +9,15 @@ from ckanext.versioned_datastore.model.downloads import CoreFileRecord
 log = logging.getLogger(__name__)
 
 
-def cleanup_download(resource_id):
+def cleanup_download(resource):
     """
-    Remove download files associated with a resource.
+    Remove download files associated with a non-datastore resource.
     """
+    # check if the resource is a datastore resource
+    if resource.get('datastore_active') is not False:
+        raise ValueError('Resource must not be a datastore resource.')
+
+    resource_id = resource.get('resource_id')
     # set the directory paths
     download_dir = toolkit.config.get('ckanext.versioned_datastore.download_dir')
     custom_dir = toolkit.config.get(
