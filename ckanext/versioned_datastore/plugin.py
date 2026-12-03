@@ -314,9 +314,6 @@ class VersionedSearchPlugin(SingletonPlugin):
 
     # IResourceController
     def after_resource_update(self, context: dict, resource: dict):
-        # cleanup download files when resource is updated
-        if resource.get('datastore_active') is False:
-            cleanup_download(resource)
         # use replace to overwrite the existing data (this is what users would expect)
         data_dict = {'resource_id': resource['id'], 'replace': True}
         with suppress(utils.ReadOnlyResourceException), suppress(
@@ -327,6 +324,10 @@ class VersionedSearchPlugin(SingletonPlugin):
             clear_cache_region('versioned_datastore', utils, cache_name='vds')
         except CacheClearError as e:
             log.error(e)
+
+        # cleanup download files when resource is updated
+        if resource.get('datastore_active') is False:
+            cleanup_download(resource)
 
     # IResourceController
     def before_resource_delete(

@@ -12,8 +12,14 @@ log = logging.getLogger(__name__)
 def cleanup_download(resource):
     """
     Remove download files associated with a non-datastore resource.
+
+    The downloads are not being version so when a change is made to the resource the
+    download file needs to be regenerated.
     """
-    # check if the resource is a datastore resource
+    # check if the resource is a datastore resource -
+    # datastore resources are regenerated regularly and create a large volume of
+    # derivatives, therefore an up to date version is regularly available
+    # and do not require cleanup.
     if resource.get('datastore_active') is not False:
         raise ValueError('Resource must not be a datastore resource.')
 
