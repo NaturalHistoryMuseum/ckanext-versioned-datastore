@@ -1,3 +1,16 @@
+## v6.10.2 (2026-12-07)
+
+### Fix
+
+- stop removing core files
+- add error handling into cleanup script
+- consolidate resource controller functions
+- cleans up any files in download system when resource is updated
+
+### Chores/Misc
+
+- move where script is called and add context to comments
+
 ## v6.10.1 (2026-11-10)
 
 ### Fix
