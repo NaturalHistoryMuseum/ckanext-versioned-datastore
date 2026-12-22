@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from collections import defaultdict
 from typing import Dict, Iterable, List, Optional, Set, TypeVar
@@ -351,3 +352,95 @@ def idownload_implementations() -> Iterable[U]:
 
 def iqs_implementations() -> Iterable[V]:
     yield from plugins.PluginImplementations(IVersionedDatastoreQuerySchema)
+
+
+def mongo_config(ckan_config: dict) -> dict:
+    """
+    Gets configuration options for a MongoClient instance.
+
+    This is a utility function to keep long code out of the plugin.py.
+
+    :param ckan_config: ckan config provided by IConfigure.configure()
+    :return: dict of args to pass directly to MongoClient()
+    """
+    mongo_opts = {}
+
+    def _mongo_opt(name, default=None, envvar=False):
+        if envvar:
+            env_opt = os.getenv(f'VDS_MONGO_{name.upper()}')
+            if env_opt is not None:
+                return env_opt
+        return ckan_config.get(f'ckanext.versioned_datastore.mongo_{name}', default)
+
+    uri = _mongo_opt('uri', envvar=True)
+    host = _mongo_opt('host')
+    port = _mongo_opt('port')
+    if uri is not None:
+        mongo_opts['host'] = uri
+    else:
+        mongo_opts['host'] = host
+        if port is not None:
+            mongo_opts['port'] = int(port)
+
+    # auth
+    auth_mechanism = _mongo_opt('auth_mechanism')
+
+    # SCRAM auth
+    if auth_mechanism is not None and auth_mechanism.upper().startswith('SCRAM'):
+        usr = _mongo_opt('username', envvar=True)
+        pwd = _mongo_opt('password', envvar=True)
+        auth_src = _mongo_opt('auth_source')
+        mongo_opts['username'] = usr
+        mongo_opts['password'] = pwd
+        mongo_opts['authMechanism'] = auth_mechanism
+        if auth_src is not None:
+            mongo_opts['authSource'] = auth_src
+
+    return mongo_opts
+
+
+def elasticsearch_config(ckan_config: dict) -> dict:
+    """
+    Gets configuration options for an Elasticsearch client instance.
+
+    This is a utility function to keep long code out of the plugin.py.
+
+    :param ckan_config: ckan config provided by IConfigure.configure()
+    :return: dict of args to pass directly to Elasticsearch()
+    """
+    es_opts = {
+        'sniff_on_start': True,
+        'sniff_on_node_failure': True,
+        'sniff_timeout': 30,
+        'http_compress': False,
+        'request_timeout': 60,
+    }
+
+    def _es_opt(name, default=None, envvar=False):
+        if envvar:
+            env_opt = os.getenv(f'VDS_ELASTICSEARCH_{name.upper()}')
+            if env_opt is not None:
+                return env_opt
+        return ckan_config.get(
+            f'ckanext.versioned_datastore.elasticsearch_{name}', default
+        )
+
+    hosts = _es_opt('hosts', 'localhost').split(',')
+    port = _es_opt('port')
+    es_opts['hosts'] = [f'http://{host}:{port}/' for host in hosts]
+
+    # check for auth; prefer API key
+    api_key = _es_opt('apikey', envvar=True)
+    pwd = _es_opt('password', envvar=True)
+    if api_key is not None:
+        es_opts['api_key'] = api_key
+    elif pwd is not None:
+        usr = _es_opt('username', default='elastic', envvar=True)
+        es_opts['basic_auth'] = (usr, pwd)
+
+    # set certs path if provided in the config
+    certs = _es_opt('certs')
+    if certs is not None:
+        es_opts['ca_certs'] = certs
+
+    return es_opts
