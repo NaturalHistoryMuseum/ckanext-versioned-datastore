@@ -115,24 +115,14 @@ class VersionedSearchPlugin(SingletonPlugin):
     def configure(self, ckan_config):
         # do the setup for Splitgill first, create Mongo client, Elasticsearch client,
         # and then the Splitgill client
-        self.mongo_client = MongoClient(
-            host=ckan_config.get('ckanext.versioned_datastore.mongo_host'),
-            port=int(ckan_config.get('ckanext.versioned_datastore.mongo_port')),
-        )
-        es_hosts = ckan_config.get(
-            'ckanext.versioned_datastore.elasticsearch_hosts'
-        ).split(',')
-        es_port = ckan_config.get('ckanext.versioned_datastore.elasticsearch_port')
-        self.elasticsearch_client = Elasticsearch(
-            hosts=[f'http://{host}:{es_port}/' for host in es_hosts],
-            # todo: check these params
-            sniff_on_start=True,
-            sniff_on_node_failure=True,
-            sniff_timeout=30,
-            http_compress=False,
-            request_timeout=60,
-        )
+        mongo_opts = utils.mongo_config(ckan_config)
+        self.mongo_client = MongoClient(**mongo_opts)
+
+        es_opts = utils.elasticsearch_config(ckan_config)
+        self.elasticsearch_client = Elasticsearch(**es_opts)
+
         mongo_db_name = ckan_config.get('ckanext.versioned_datastore.mongo_database')
+
         self.sg_client = SplitgillClient(
             self.mongo_client, self.elasticsearch_client, mongo_db_name
         )
